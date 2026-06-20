@@ -1,24 +1,27 @@
 from fastapi import Depends, HTTPException
+from fastapi.security import HTTPBearer
 from jose import jwt, JWTError
 from sqlalchemy.orm import Session
-from dotenv import load_dotenv
-import os
 
-from app.auth.oauth2 import oauth2_scheme
 from app.core.database import get_db
+from app.core.config import SECRET_KEY, ALGORITHM
 from app.models.user import User
 
-# Load environment variables
-load_dotenv("app/.env")
+# -------------------------------------------------
+# JWT Bearer scheme (Swagger uses this automatically)
+# -------------------------------------------------
+bearer_scheme = HTTPBearer()
 
-SECRET_KEY = os.getenv("SECRET_KEY")
-ALGORITHM = os.getenv("ALGORITHM", "HS256")
 
-
+# -------------------------------------------------
+# Get current authenticated user
+# -------------------------------------------------
 def get_current_user(
-    token: str = Depends(oauth2_scheme),
+    credentials=Depends(bearer_scheme),
     db: Session = Depends(get_db)
 ):
+    token = credentials.credentials
+
     credentials_exception = HTTPException(
         status_code=401,
         detail="Could not validate credentials",
@@ -26,6 +29,7 @@ def get_current_user(
     )
 
     try:
+        # Decode JWT token
         payload = jwt.decode(
             token,
             SECRET_KEY,
@@ -40,6 +44,7 @@ def get_current_user(
     except JWTError:
         raise credentials_exception
 
+    # Fetch user from DB
     user = db.query(User).filter(User.id == user_id).first()
 
     if user is None:

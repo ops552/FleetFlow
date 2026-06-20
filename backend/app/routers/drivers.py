@@ -37,7 +37,7 @@ def create_driver(
     return new_driver
 
 
-# GET ALL DRIVERS
+# GET ALL
 @router.get("/", response_model=list[DriverOut])
 def get_drivers(
     db: Session = Depends(get_db),
@@ -46,7 +46,7 @@ def get_drivers(
     return db.query(Driver).all()
 
 
-# GET SINGLE DRIVER
+# GET ONE
 @router.get("/{driver_id}", response_model=DriverOut)
 def get_driver(
     driver_id: int,
